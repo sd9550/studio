@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "Character": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Character",
+      "type": "object",
+      "description": "Represents a player character in the text adventure game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the character entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Character)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the character."
+        },
+        "class": {
+          "type": "string",
+          "description": "The class of the character (e.g., Warrior, Mage, Rogue)."
+        },
+        "stats": {
+          "type": "array",
+          "description": "An array of stat IDs related to this character.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inventory": {
+          "type": "array",
+          "description": "An array of item IDs in the character's inventory.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "currentAdventure": {
+          "type": "string",
+          "description": "Reference to Adventure. The current adventure the character is on. (Relationship: Adventure 1:N Character)"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "class",
+        "stats",
+        "inventory"
+      ]
+    },
+    "Item": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Item",
+      "type": "object",
+      "description": "Represents an item in the game.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the item entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the item."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the item."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of item (e.g., Weapon, Armor, Potion)."
+        },
+        "effects": {
+          "type": "string",
+          "description": "Effects of the item (e.g., healing, damage)."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "type"
+      ]
+    },
+    "Adventure": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Adventure",
+      "type": "object",
+      "description": "Represents an adventure prompt or story.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the adventure entity."
+        },
+        "prompt": {
+          "type": "string",
+          "description": "The text of the adventure prompt."
+        },
+        "choices": {
+          "type": "array",
+          "description": "An array of choice IDs related to this adventure.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "prompt"
+      ]
+    },
+    "Choice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Choice",
+      "type": "object",
+      "description": "Represents a choice that can be made in an adventure.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the choice entity."
+        },
+        "adventureId": {
+          "type": "string",
+          "description": "Reference to Adventure. (Relationship: Adventure 1:N Choice)"
+        },
+        "text": {
+          "type": "string",
+          "description": "The text of the choice."
+        },
+        "nextAdventureId": {
+          "type": "string",
+          "description": "Reference to Adventure. ID of the adventure to go to if this choice is made."
+        },
+        "resultDescription": {
+          "type": "string",
+          "description": "Description of what happens as a result of making this choice."
+        }
+      },
+      "required": [
+        "id",
+        "adventureId",
+        "text",
+        "nextAdventureId"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "Stat": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Stat",
+      "type": "object",
+      "description": "Represents a character stat.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the stat entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the stat (e.g., Strength, Dexterity, Intelligence)."
+        },
+        "value": {
+          "type": "number",
+          "description": "The current value of the stat."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "value"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  This is the root for all user-owned data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/characters/{characterId}",
+        "definition": {
+          "entityName": "Character",
+          "schema": {
+            "$ref": "#/backend/entities/Character"
+          },
+          "description": "Stores character data for each user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "characterId",
+              "description": "The unique identifier for the character."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/items/{itemId}",
+        "definition": {
+          "entityName": "Item",
+          "schema": {
+            "$ref": "#/backend/entities/Item"
+          },
+          "description": "Stores item definitions.",
+          "params": [
+            {
+              "name": "itemId",
+              "description": "The unique identifier for the item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/adventures/{adventureId}",
+        "definition": {
+          "entityName": "Adventure",
+          "schema": {
+            "$ref": "#/backend/entities/Adventure"
+          },
+          "description": "Stores adventure prompts and story information.",
+          "params": [
+            {
+              "name": "adventureId",
+              "description": "The unique identifier for the adventure."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/adventures/{adventureId}/choices/{choiceId}",
+        "definition": {
+          "entityName": "Choice",
+          "schema": {
+            "$ref": "#/backend/entities/Choice"
+          },
+          "description": "Stores choices associated with each adventure.",
+          "params": [
+            {
+              "name": "adventureId",
+              "description": "The unique identifier for the adventure."
+            },
+            {
+              "name": "choiceId",
+              "description": "The unique identifier for the choice."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/stats/{statId}",
+        "definition": {
+          "entityName": "Stat",
+          "schema": {
+            "$ref": "#/backend/entities/Stat"
+          },
+          "description": "Stores stat definitions.",
+          "params": [
+            {
+              "name": "statId",
+              "description": "The unique identifier for the stat."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support a text-based RPG with user authentication, character creation, adventure progression, state management, and an inventory system. User-owned data is stored under the `/users/{userId}` path, which provides a natural and secure hierarchy for managing user-specific data, like characters. Authorization independence is achieved by storing the `userId` within the character document. This approach eliminates the need for `get()` calls in security rules to verify ownership. The Adventure, Choice, and Item collections are globally accessible, meaning all users can access them. If there is a need to restrict access, a system of ownership can be implemented, which would require storing the user ID within these document and securing list operations by querying for documents owned by a user. Here, the QAPs are met via path-based ownership for user data and segregation of global adventure/item data. The structure also facilitates the integrity of ownership via the explicit `userId` field in the `Character` documents, supporting secure and scalable security rules."
+  }
+}

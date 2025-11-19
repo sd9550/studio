@@ -1,0 +1,122 @@
+/**
+ * @fileoverview Firestore Security Rules for a text-based RPG.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles and characters.
+ * Items, Adventures, Choices, and Stats are globally accessible and intended to be world data.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information.
+ * - /users/{userId}/characters/{characterId}: Stores characters owned by a user.
+ * - /items/{itemId}: Stores item definitions.
+ * - /adventures/{adventureId}: Stores adventure definitions.
+ * - /adventures/{adventureId}/choices/{choiceId}: Stores choices related to adventures.
+ * - /stats/{statId}: Stores stat definitions.
+ *
+ * Key Security Decisions:
+ * - Users can only access their own profile data.
+ * - Users can only manage (create, update, delete) their own characters.
+ * - Listing of all users is disallowed.
+ * - Items, Adventures, Choices, and Stats are publicly readable.
+ * - Data validation is relaxed in prototyping mode, focusing on authorization.
+ *
+ * Denormalization for Authorization:
+ * - Character documents include a `userId` field, denormalizing the user-character relationship.
+ *   This allows rules on `/users/{userId}/characters/{characterId}` to quickly check ownership
+ *   without needing to perform additional `get()` operations.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) Authenticated user can create their own profile. (auth.uid == userId)
+     * @allow (get, update, delete) Authenticated user can access their own profile. (auth.uid == userId)
+     * @deny (create) if auth.uid != userId
+     * @deny (get, update, delete) if auth.uid != userId
+     * @principle Enforces document ownership for user profiles.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
+    }
+
+    /**
+     * @description Controls access to character documents within a user's profile.
+     * @path /users/{userId}/characters/{characterId}
+     * @allow (create) Authenticated user can create a character if the userId matches. (auth.uid == userId and request.resource.data.userId == userId)
+     * @allow (get, list, update, delete) Authenticated user can access their own characters. (auth.uid == userId)
+     * @deny (create) if auth.uid != userId
+     * @deny (get, list, update, delete) if auth.uid != userId
+     * @principle Enforces document ownership for character data.
+     */
+    match /users/{userId}/characters/{characterId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isOwner(userId) && resource.data.userId == request.resource.data.userId;
+      allow delete: if isOwner(userId);
+    }
+
+    /**
+     * @description Allows public read access to item definitions.
+     * @path /items/{itemId}
+     * @allow (get, list) Any user can read item definitions.
+     * @deny (create, update, delete) No one can write item definitions.
+     * @principle Grants public read access to shared game data, restricts write access.
+     */
+    match /items/{itemId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to adventure definitions.
+     * @path /adventures/{adventureId}
+     * @allow (get, list) Any user can read adventure definitions.
+     * @deny (create, update, delete) No one can write adventure definitions.
+     * @principle Grants public read access to shared game data, restricts write access.
+     */
+    match /adventures/{adventureId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to choice definitions within an adventure.
+     * @path /adventures/{adventureId}/choices/{choiceId}
+     * @allow (get, list) Any user can read choice definitions.
+     * @deny (create, update, delete) No one can write choice definitions.
+     * @principle Grants public read access to shared game data, restricts write access.
+     */
+    match /adventures/{adventureId}/choices/{choiceId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to stat definitions.
+     * @path /stats/{statId}
+     * @allow (get, list) Any user can read stat definitions.
+     * @deny (create, update, delete) No one can write stat definitions.
+     * @principle Grants public read access to shared game data, restricts write access.
+     */
+    match /stats/{statId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+  }
+}
