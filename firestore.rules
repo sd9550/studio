@@ -21,7 +21,7 @@
  * - Data validation is relaxed in prototyping mode, focusing on authorization.
  *
  * Denormalization for Authorization:
- * - Character documents include a `userId` field, denormalizing the user-character relationship.
+ * - Character documents include a `uid` field, denormalizing the user-character relationship.
  *   This allows rules on `/users/{userId}/characters/{characterId}` to quickly check ownership
  *   without needing to perform additional `get()` operations.
  */
@@ -53,7 +53,7 @@ service cloud.firestore {
     /**
      * @description Controls access to character documents within a user's profile.
      * @path /users/{userId}/characters/{characterId}
-     * @allow (create) Authenticated user can create a character if the userId matches. (auth.uid == userId and request.resource.data.userId == userId)
+     * @allow (create) Authenticated user can create a character if the userId matches. (auth.uid == userId and request.resource.data.uid == userId)
      * @allow (get, list, update, delete) Authenticated user can access their own characters. (auth.uid == userId)
      * @deny (create) if auth.uid != userId
      * @deny (get, list, update, delete) if auth.uid != userId
@@ -66,8 +66,8 @@ service cloud.firestore {
 
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.userId == userId;
-      allow update: if isOwner(userId) && resource.data.userId == request.resource.data.userId;
+      allow create: if isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isOwner(userId) && resource.data.uid == request.resource.data.uid;
       allow delete: if isOwner(userId);
     }
 
