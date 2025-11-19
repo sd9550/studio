@@ -3,8 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
+import { useUser, useFirestore } from "@/firebase";
 import type { Character } from "@/lib/types";
 import { Loader } from "@/components/ui/loader";
 import { CharacterSheet } from "@/components/game/character-sheet";
@@ -15,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { generateAdventurePrompt } from "@/ai/flows/generate-adventure-prompts";
 
 export default function PlayPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, isUserLoading: authLoading } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -27,10 +27,10 @@ export default function PlayPage() {
   const fetchCharacter = useCallback(async () => {
     if (!user) return;
     try {
-      const charRef = doc(db, "characters", user.uid);
+      const charRef = doc(firestore, "users", user.uid, "characters", user.uid);
       const charSnap = await getDoc(charRef);
       if (charSnap.exists()) {
-        const charData = charSnap.data() as Character;
+        const charData = {id: charSnap.id, ...charSnap.data()} as Character;
         setCharacter(charData);
         setStory(charData.storyLog[charData.storyLog.length - 1] || "Your journey begins.");
       } else {
@@ -43,7 +43,7 @@ export default function PlayPage() {
     } finally {
       setLoading(false);
     }
-  }, [user, router, toast]);
+  }, [user, router, toast, firestore]);
 
   useEffect(() => {
     if (!authLoading) {
@@ -80,7 +80,7 @@ export default function PlayPage() {
       const finalStoryLog = [...newStoryLog, newPrompt];
       
       // Update Firestore
-      const charRef = doc(db, "characters", user.uid);
+      const charRef = doc(firestore, "users", user.uid, "characters", user.uid);
       await updateDoc(charRef, { storyLog: finalStoryLog });
 
       // Update UI with AI response

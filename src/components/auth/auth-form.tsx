@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-} from "firebase/auth";
 import Link from "next/link";
-import { auth } from "@/lib/firebase";
+import { useAuth } from "@/firebase";
+import {
+  initiateEmailSignUp,
+  initiateEmailSignIn,
+} from "@/firebase/non-blocking-login";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -38,6 +38,7 @@ type AuthFormProps = {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  const auth = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -53,9 +54,9 @@ export function AuthForm({ mode }: AuthFormProps) {
     setIsLoading(true);
     try {
       if (mode === "signup") {
-        await createUserWithEmailAndPassword(auth, values.email, values.password);
+        initiateEmailSignUp(auth, values.email, values.password);
       } else {
-        await signInWithEmailAndPassword(auth, values.email, values.password);
+        initiateEmailSignIn(auth, values.email, values.password);
       }
       router.push("/");
     } catch (error: any) {

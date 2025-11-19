@@ -5,6 +5,7 @@ export interface Item {
 }
 
 export interface Character {
+  id: string;
   uid: string;
   name: string;
   characterClass: 'Warrior' | 'Mage' | 'Rogue';

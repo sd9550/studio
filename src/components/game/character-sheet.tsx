@@ -6,7 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Swords, Rabbit, BrainCircuit, Smile, Backpack, LogOut } from "lucide-react";
 import { signOut } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { useAuth } from "@/firebase";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 
@@ -23,6 +23,7 @@ const statIcons = {
 
 export function CharacterSheet({ character }: CharacterSheetProps) {
   const router = useRouter();
+  const auth = useAuth();
   const { toast } = useToast();
 
   const handleSignOut = async () => {

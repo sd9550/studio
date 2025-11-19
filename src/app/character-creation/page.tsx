@@ -6,8 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { doc, setDoc } from "firebase/firestore";
-import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
+import { useAuth, useFirestore } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -31,6 +30,7 @@ import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { Loader } from "@/components/ui/loader";
 import type { Character } from "@/lib/types";
+import { errorEmitter, FirestorePermissionError } from "@/firebase";
 
 const characterClasses = ["Warrior", "Mage", "Rogue"] as const;
 
@@ -47,6 +47,7 @@ const TOTAL_POINTS = 20;
 
 export default function CharacterCreationPage() {
   const { user } = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
@@ -79,7 +80,7 @@ export default function CharacterCreationPage() {
 
     setIsLoading(true);
 
-    const newCharacter: Character = {
+    const newCharacter: Omit<Character, 'id'> = {
       uid: user.uid,
       name: values.name,
       characterClass: values.characterClass,
@@ -93,16 +94,23 @@ export default function CharacterCreationPage() {
       currentLocation: "a quiet village",
       storyLog: ["Your adventure begins."],
     };
+    
+    const characterRef = doc(firestore, "users", user.uid, "characters", user.uid);
 
-    try {
-      await setDoc(doc(db, "characters", user.uid), newCharacter);
-      toast({ title: "Character created!", description: "Your adventure is about to begin." });
-      router.push("/play");
-    } catch (error) {
-      console.error(error);
-      toast({ variant: "destructive", title: "Failed to create character." });
-      setIsLoading(false);
-    }
+    setDoc(characterRef, newCharacter)
+      .then(() => {
+        toast({ title: "Character created!", description: "Your adventure is about to begin." });
+        router.push("/play");
+      })
+      .catch((error) => {
+        const permissionError = new FirestorePermissionError({
+          path: characterRef.path,
+          operation: 'create',
+          requestResourceData: newCharacter,
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        setIsLoading(false);
+      });
   }
 
   return (

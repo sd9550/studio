@@ -3,13 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { doc, getDoc } from "firebase/firestore";
-import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
-import type { Character } from "@/lib/types";
+import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
 import { Loader } from "@/components/ui/loader";
 
 export default function Home() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, isUserLoading: authLoading } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
   const [status, setStatus] = useState("loading");
 
@@ -25,7 +24,7 @@ export default function Home() {
 
     const checkCharacter = async () => {
       try {
-        const characterRef = doc(db, "characters", user.uid);
+        const characterRef = doc(firestore, "users", user.uid, "characters", user.uid);
         const characterSnap = await getDoc(characterRef);
 
         if (characterSnap.exists()) {
@@ -40,7 +39,7 @@ export default function Home() {
     };
 
     checkCharacter();
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, firestore]);
 
   return (
     <div className="flex h-screen w-full items-center justify-center bg-background">
