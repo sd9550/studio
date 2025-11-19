@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { doc, setDoc } from "firebase/firestore";
-import { useAuth, useFirestore } from "@/firebase";
+import { useFirestore, useUser } from "@/firebase";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -46,7 +46,7 @@ const formSchema = z.object({
 const TOTAL_POINTS = 20;
 
 export default function CharacterCreationPage() {
-  const { user } = useAuth();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
@@ -97,7 +97,7 @@ export default function CharacterCreationPage() {
     
     const characterRef = doc(firestore, "users", user.uid, "characters", user.uid);
 
-    setDoc(characterRef, newCharacter)
+    setDoc(characterRef, newCharacter, { merge: true })
       .then(() => {
         toast({ title: "Character created!", description: "Your adventure is about to begin." });
         router.push("/play");
@@ -204,8 +204,8 @@ export default function CharacterCreationPage() {
                 {totalPointsUsed > TOTAL_POINTS && <p className="text-sm font-medium text-destructive">You have exceeded the total available points.</p>}
               </div>
 
-              <Button type="submit" disabled={isLoading || totalPointsUsed > TOTAL_POINTS} className="w-full">
-                {isLoading ? <Loader className="mr-2 h-4 w-4"/> : null}
+              <Button type="submit" disabled={isUserLoading || isLoading || totalPointsUsed > TOTAL_POINTS} className="w-full">
+                {isLoading || isUserLoading ? <Loader className="mr-2 h-4 w-4"/> : null}
                 Begin Adventure
               </Button>
             </form>
